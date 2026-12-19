@@ -1,0 +1,36 @@
+{
+  "name": "desk-dog",
+  "productName": "DeskDog",
+  "version": "0.1.0",
+  "description": "바탕화면 구석에 사는 집중 도우미 강아지",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "icon": "electron scripts/make-icon.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.deskdog.app",
+    "productName": "DeskDog",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "옆자리 강아지"
+    }
+  }
+}
