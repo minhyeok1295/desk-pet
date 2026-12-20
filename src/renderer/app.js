@@ -70,6 +70,7 @@
   DD.dogHooks({
     focusing: () => !!S.focus,
     mood: () => S.mood,
+    want3d: () => S.settings.look === '3d',
     onAte: () => {
       addMood(R.treatMood); S.stats.treats++;
       DD.say(['Nom nom!', 'Yummy!', 'Best ever!'][Math.floor(Math.random() * 3)], 2);

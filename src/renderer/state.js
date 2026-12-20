@@ -33,7 +33,7 @@
     focusLen: 30,
     customLen: 45, // last custom focus length in minutes
     focus: null,  // {end, len, taskId}
-    settings: { size: 'm', opacity: 100, sound: true },
+    settings: { size: 'm', opacity: 100, sound: true, look: '3d' }, // look: '3d' or '2d'
     stats: { focus: 0, focusMin: 0, tasks: 0, treats: 0 },
     history: {},  // { dayKey: { min, n } } finished focus minutes and sessions per day
     lastSeen: 0,

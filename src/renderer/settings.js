@@ -94,7 +94,11 @@
   $('customMin').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 
   /* ---------- On screen ---------- */
+  // Same GPU as the overlay, so if WebGL is missing here the dog fell back to 2D there too
+  const HAS_WEBGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   function renderLook() {
+    document.querySelectorAll('#looks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === S.settings.look)));
+    $('lookNote').hidden = HAS_WEBGL || S.settings.look !== '3d';
     document.querySelectorAll('#sizes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === S.settings.size)));
     $('op').value = S.settings.opacity;
     $('opTxt').textContent = S.settings.opacity + '%';
@@ -104,6 +108,11 @@
     const s = e.target.dataset.size;
     if (!s) return;
     S.settings.size = s; window.desk.setSize(s); save(); renderLook();
+  });
+  $('looks').addEventListener('click', e => {
+    const l = e.target.dataset.look;
+    if (!l) return;
+    S.settings.look = l; save(); renderLook();
   });
   $('op').addEventListener('input', e => { S.settings.opacity = +e.target.value; renderLook(); save(); });
   $('sound').addEventListener('change', e => { S.settings.sound = e.target.checked; save(); });
