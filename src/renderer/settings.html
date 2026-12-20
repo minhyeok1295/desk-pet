@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>DeskDog — Settings</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="window.css">
+</head>
+<body>
+  <h1>Settings</h1>
+
+  <h2>Your dog</h2>
+  <section>
+    <div class="opt"><label class="lbl" for="name">Name</label><input type="text" id="name" maxlength="12"></div>
+    <div class="meter"><span class="lbl">Bond <b id="lv">Lv.1</b></span><div class="meterbar"><i id="xpBar"></i></div><span class="val" id="xpTxt"></span></div>
+    <div class="meter"><span class="lbl">Mood</span><div class="meterbar mood"><i id="moodBar"></i></div><span class="val" id="moodTxt"></span></div>
+    <p class="note" id="statTxt"></p>
+    <hr>
+    <p class="hstat" id="fToday"></p>
+    <div class="chart" id="fChart"></div>
+  </section>
+
+  <h2>Focus</h2>
+  <section>
+    <div class="seg" id="lens" role="group" aria-label="Focus length"></div>
+    <div class="opt" id="customRow" hidden><label class="lbl" for="customMin">Minutes</label><input type="number" id="customMin" min="1" max="240" step="5"><span class="val">1–240</span></div>
+    <p class="note">The Focus button on the dog starts a session of this length.</p>
+  </section>
+
+  <h2>On screen</h2>
+  <section>
+    <div class="opt"><span class="lbl">Size</span><div class="seg" id="sizes"><button data-size="s">Small</button><button data-size="m">Medium</button><button data-size="l">Large</button></div></div>
+    <div class="opt"><label class="lbl" for="op">Opacity</label><input type="range" id="op" min="30" max="100" step="5"><span class="val" id="opTxt"></span></div>
+    <div class="opt"><label class="lbl chk"><input type="checkbox" id="sound"> Bark sound</label><button id="testSound">Test</button></div>
+    <div class="row"><button id="resetPos">Reset position</button><button id="toggleDog">Show / hide dog</button></div>
+  </section>
+
+  <h2>App</h2>
+  <section>
+    <div class="opt"><label class="lbl chk" id="loginRow"><input type="checkbox" id="login"> Start with Windows <span class="hint" id="loginNote"></span></label></div>
+    <div class="opt"><span class="lbl">Updates</span><span class="val grow" id="updTxt"></span><button id="updBtn">Check</button></div>
+    <div class="row"><button id="quitBtn">Quit DeskDog</button></div>
+    <p class="note" id="ver"></p>
+  </section>
+
+<script src="state.js"></script>
+<script src="sound.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

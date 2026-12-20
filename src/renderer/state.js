@@ -1,4 +1,4 @@
-// Data and rules (bond, mood, treats, tasks). Kept separate from drawing.
+// Data and rules (bond, mood, treats, tasks), shared by every window. Kept separate from drawing.
 (() => {
   const DD = (window.DD = {});
 
@@ -39,8 +39,8 @@
     lastSeen: 0,
   });
 
-  DD.load = () => {
-    const raw = window.desk.load();
+  // Fill in defaults and migrate old saves. Safe to run in any window.
+  DD.normalize = raw => {
     const S = Object.assign(DD.fresh(), raw || {});
     S.settings = Object.assign(DD.fresh().settings, S.settings || {});
     S.stats = Object.assign(DD.fresh().stats, S.stats || {});
@@ -49,7 +49,12 @@
     // Saves from the Korean version: swap the untouched defaults for English ones
     if (S.name === '콩이') S.name = DEFAULT_NAME;
     for (const t of S.tasks) if (t.t === '첫 할 일을 적어 보세요') t.t = STARTER_TASK;
-    // Mood drop while the app was closed
+    return S;
+  };
+
+  // Overlay only: load from the shared store and apply the mood drop for the time the app was closed
+  DD.load = () => {
+    const S = DD.normalize(window.desk.getState());
     if (S.lastSeen) {
       const mins = (Date.now() - S.lastSeen) / 60000;
       const drop = Math.min(DD.RULES.offlineDecayMax, Math.floor(mins / DD.RULES.offlineDecayMin));
@@ -99,6 +104,47 @@
     const s = Math.max(0, Math.ceil(ms / 1000));
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
+
+  DD.plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  DD.minText = m => (m > 0 && m < 1 ? '<1 min' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`);
+
+  /* ---------- Focus lengths ---------- */
+  DD.CUSTOM_MIN = 1; DD.CUSTOM_MAX = 240;
+  // Presets as [minutes, label]; the 10-second one is a test option shown only in dev mode
+  DD.focusLens = dev => (dev ? [[10 / 60, '10 sec']] : []).concat([[30, '30 min'], [60, '60 min'], [90, '90 min']]);
+  DD.isPreset = (m, dev) => DD.focusLens(dev).some(l => l[0] === m);
+  DD.lenLabel = (m, dev) => (DD.focusLens(dev).find(l => l[0] === m) || [0, `${m} min`])[1];
+  DD.clampMin = (m, fallback) => Math.max(DD.CUSTOM_MIN, Math.min(DD.CUSTOM_MAX, Math.round(m) || fallback));
+
+  /* ---------- Sync with the shared store in the main process ----------
+     Each window keeps a local copy S. commit(S) sends only the top-level keys
+     that changed since the last commit or incoming change, so two windows
+     editing different things don't overwrite each other. */
+  DD.sync = (() => {
+    let snap = {};
+    const j = v => JSON.stringify(v === undefined ? null : v);
+    return {
+      mark(S) { snap = {}; for (const k of Object.keys(S)) snap[k] = j(S[k]); },
+      commit(S, now) {
+        const patch = {};
+        let n = 0;
+        for (const k of Object.keys(S)) {
+          const v = j(S[k]);
+          if (v !== snap[k]) { patch[k] = S[k]; snap[k] = v; n++; }
+        }
+        if (n) (now ? window.desk.patchNow : window.desk.patch)(patch);
+        return n;
+      },
+      // fn(keys) runs after the incoming change has been merged into S
+      listen(getS, fn) {
+        window.desk.onState(patch => {
+          const S = getS();
+          for (const k of Object.keys(patch)) { S[k] = patch[k]; snap[k] = j(patch[k]); }
+          fn(Object.keys(patch));
+        });
+      },
+    };
+  })();
 
   DD.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 })();
