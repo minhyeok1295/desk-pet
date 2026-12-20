@@ -35,11 +35,15 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "YOUR_GITHUB_USERNAME",
-      "repo": "desk-dog"
+      "owner": "minhyeok1295",
+      "repo": "desk-pet"
     }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/minhyeok1295/desk-pet.git"
   }
 }

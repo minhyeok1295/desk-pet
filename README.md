@@ -75,8 +75,8 @@ The installed app checks GitHub Releases at startup and every 6 hours. It downlo
 
 One-time setup:
 
-1. Create a GitHub repo (e.g. `desk-dog`) and push this project to it.
-2. In `package.json`, set `build.publish.owner` to your GitHub username (and `repo` if it's named differently).
+1. Create a GitHub repo and push this project to it (done: `minhyeok1295/desk-pet`).
+2. In `package.json`, `build.publish` points at that repo (owner `minhyeok1295`, repo `desk-pet`).
 3. Create a GitHub token that can write to the repo (fine-grained: *Contents: Read and write*).
 
 Publishing a version:
