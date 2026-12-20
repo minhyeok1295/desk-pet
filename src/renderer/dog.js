@@ -1,6 +1,6 @@
-// 강아지 움직임과 그림
+// Dog movement and drawing
 (() => {
-  const W = 328, GY = 116, K = 1.1; // 무대 너비, 바닥 높이, 강아지 배율
+  const W = 328, GY = 116, K = 1.1; // stage width, ground height, dog scale
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const svg = document.getElementById('dogsvg');
   const bubbleEl = document.getElementById('bubble');
@@ -8,7 +8,7 @@
 
   const dog = (DD.dog = { x: W * 0.6, dir: -1, mode: 'sit', t: 2, target: 200, phase: 0, heart: 0, eat: 0, say: '', sayT: 0 });
   const snacks = [];
-  // app.js 가 채워 넣는 연결고리
+  // hooks filled in by app.js
   let hooks = { focusing: () => false, mood: () => 70, onAte: () => {} };
   DD.dogHooks = h => { hooks = { ...hooks, ...h }; };
 
@@ -29,13 +29,14 @@
   DD.dogSleep = () => { dog.mode = 'sleep'; dog.t = 60; dog.sayT = 0; };
   DD.dogWake = () => { if (dog.mode === 'sleep') { dog.mode = 'stretch'; dog.t = 1.5; } };
   DD.dogBark = () => { dog.mode = 'bark'; dog.t = 2.2; };
+  DD.dogZoom = () => { dog.mode = 'zoom'; dog.target = dog.x < W / 2 ? W - 40 : 40; dog.t = 5; };
   DD.dogHeart = (sec = 1.8) => { dog.heart = sec; };
   DD.dogBox = () => {
-    // 강아지가 차지하는 대략의 화면 위치 (무대 기준)
+    // rough position of the dog on screen (stage coordinates)
     return { x: dog.x, y: GY };
   };
   DD.say = (text, sec = 3) => {
-    if (hooks.focusing()) return; // 집중 중엔 조용히
+    if (hooks.focusing()) return; // stay quiet during focus
     dog.say = text; dog.sayT = sec;
   };
   DD.dropTreat = () => {
@@ -79,7 +80,7 @@
     dog.x = Math.max(34, Math.min(W - 34, dog.x));
   }
 
-  /* ---------- 그림 ---------- */
+  /* ---------- Drawing ---------- */
   function dogSVG() {
     const m = dog.mode, p = dog.phase, moving = m === 'walk' || m === 'zoom' || (m === 'treat' && snacks.length > 0);
     const sp = m === 'zoom' || m === 'treat' ? 18 : 9;
@@ -131,7 +132,7 @@
   const treatSVG = s => `<g transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.land ? 0 : s.y * 3})"><path d="M-9 -3a3 3 0 0 1 5 0h8a3 3 0 1 1 1 4 3 3 0 1 1-1 4h-8a3 3 0 1 1-5 0 3 3 0 0 1 0-8z" fill="#f3e2c0" stroke="#c9a46a" stroke-width="1.2"/></g>`;
 
   function draw() {
-    // 강아지 주변에만 클릭이 걸리도록 투명한 사각형을 .hit 으로 깔아 둠
+    // A transparent .hit rect so only the area around the dog catches clicks
     svg.innerHTML = snacks.map(treatSVG).join('') +
       `<g class="hit" id="dogHit" transform="translate(${dog.x.toFixed(1)} ${GY}) scale(${dog.dir * K} ${K})">` +
       `<rect x="-38" y="-62" width="76" height="68" fill="transparent"/>${dogSVG()}</g>`;

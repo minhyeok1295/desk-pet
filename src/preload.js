@@ -1,4 +1,4 @@
-// 화면(renderer)이 쓸 수 있는 기능만 골라서 열어 둠
+// Expose only the functions the renderer is allowed to use
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('desk', {
@@ -12,4 +12,10 @@ contextBridge.exposeInMainWorld('desk', {
   hide: () => ipcRenderer.send('win:hide'),
   quit: () => ipcRenderer.send('app:quit'),
   onCommand: fn => ipcRenderer.on('cmd', (_e, c) => fn(c)),
+  loginItem: () => ipcRenderer.sendSync('login:get'),
+  setLoginItem: on => ipcRenderer.send('login:set', on),
+  updateStatus: () => ipcRenderer.sendSync('update:get'),
+  checkUpdate: () => ipcRenderer.send('update:check'),
+  installUpdate: () => ipcRenderer.send('update:install'),
+  onUpdate: fn => ipcRenderer.on('update', (_e, s) => fn(s)),
 });

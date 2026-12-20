@@ -1,4 +1,4 @@
-// 짖는 소리: 파일 없이 Web Audio 로 합성
+// Bark sound: synthesized with Web Audio, no files
 (() => {
   let ac = null;
   const audio = () => {
@@ -26,7 +26,7 @@
     o.start(t0); o.stop(t0 + 0.22); n.start(t0);
   }
 
-  // times번 "멍멍"
+  // "woof woof" `times` times
   DD.woof = (times = 2) => {
     if (!audio()) return;
     const t = ac.currentTime + 0.05;

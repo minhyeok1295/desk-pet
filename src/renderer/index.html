@@ -1,73 +1,79 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
-<title>옆자리 강아지</title>
+<title>DeskDog</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="wrap">
 
-  <!-- 패널: 한 번에 하나만 열림 -->
+  <!-- Panels: only one is open at a time -->
   <section id="pFocus" class="panel hit" hidden>
-    <header><h2>집중 모드</h2><button class="x" data-close aria-label="닫기">×</button></header>
+    <header><h2>Focus mode</h2><button class="x" data-close aria-label="Close">×</button></header>
     <div id="fIdle">
-      <p class="note">켜 두면 강아지가 조용히 자요. 시간이 다 되면 깨어나서 멍멍 짖어 알려줘요.</p>
+      <p class="note">Your dog naps while you focus and barks when time's up. Finish a session to earn bond and treats.</p>
+      <p class="hstat" id="fToday"></p>
+      <div class="chart" id="fChart"></div>
       <div class="seg" id="lens"></div>
+      <div class="opt" id="customRow" hidden><label class="lbl" for="customMin">Minutes</label><input type="number" id="customMin" min="1" max="240" step="5"><span class="val">1–240</span></div>
       <p class="now" id="fTask"></p>
-      <button class="go wide" id="fStart">집중 시작</button>
+      <button class="go wide" id="fStart">Start focus</button>
     </div>
     <div id="fRun" hidden>
       <div class="big" id="fClock">25:00</div>
       <div class="meterbar"><i id="fProg"></i></div>
       <p class="now" id="fTask2"></p>
-      <button class="wide" id="fStop">그만두기</button>
-      <p class="note center">중간에 그만두면 친밀도는 오르지 않아요.</p>
+      <button class="wide" id="fStop">Stop</button>
+      <p class="note center">Stopping early doesn't raise your bond.</p>
     </div>
     <div id="fDone" hidden>
-      <p class="big2">집중 끝! 멍멍!</p>
+      <p class="big2">Focus done! Woof!</p>
       <p class="center" id="fDoneMsg"></p>
+      <p class="center reward" id="fReward"></p>
       <div id="fAsk" hidden>
-        <p class="center">‘<span id="fAskTask"></span>’ 다 끝냈어요?</p>
-        <div class="row"><button class="go" id="fAskYes">완료했어요</button><button id="fAskNo">아직이에요</button></div>
+        <p class="center">Did you finish “<span id="fAskTask"></span>”?</p>
+        <div class="row"><button class="go" id="fAskYes">Yes, done</button><button id="fAskNo">Not yet</button></div>
       </div>
-      <button class="wide" id="fOk">확인</button>
+      <button class="wide" id="fOk">OK</button>
     </div>
   </section>
 
   <section id="pTasks" class="panel hit" hidden>
-    <header><h2>오늘 할 일</h2><button class="x" data-close aria-label="닫기">×</button></header>
-    <p class="note">이름을 누르면 ‘지금 하는 일’로 골라져요. 완료하면 간식 1개!</p>
-    <form id="addForm"><input type="text" id="addInput" maxlength="80" placeholder="할 일을 적고 Enter" autocomplete="off"><button type="submit">추가</button></form>
+    <header><h2>Today's tasks</h2><button class="x" data-close aria-label="Close">×</button></header>
+    <p class="note">Click a task to make it your current task. Drag ⋮⋮ (or Alt+↑/↓) to reorder. Finish one to earn a treat!</p>
+    <form id="addForm"><input type="text" id="addInput" maxlength="80" placeholder="Type a task and press Enter" autocomplete="off"><button type="submit">Add</button></form>
     <ul id="list"></ul>
     <p class="note" id="doneToday"></p>
   </section>
 
   <section id="pSet" class="panel hit" hidden>
-    <header><h2><input type="text" id="name" maxlength="10" aria-label="강아지 이름" title="눌러서 이름 바꾸기"></h2><button class="x" data-close aria-label="닫기">×</button></header>
-    <div class="meter"><span class="lbl">친밀도 <b id="lv">Lv.1</b></span><div class="meterbar"><i id="xpBar"></i></div><span class="val" id="xpTxt"></span></div>
-    <div class="meter"><span class="lbl">기분</span><div class="meterbar mood"><i id="moodBar"></i></div><span class="val" id="moodTxt"></span></div>
+    <header><h2><input type="text" id="name" maxlength="12" aria-label="Dog's name" title="Click to rename"></h2><button class="x" data-close aria-label="Close">×</button></header>
+    <div class="meter"><span class="lbl">Bond <b id="lv">Lv.1</b></span><div class="meterbar"><i id="xpBar"></i></div><span class="val" id="xpTxt"></span></div>
+    <div class="meter"><span class="lbl">Mood</span><div class="meterbar mood"><i id="moodBar"></i></div><span class="val" id="moodTxt"></span></div>
     <p class="note" id="statTxt"></p>
     <hr>
-    <div class="opt"><span class="lbl">크기</span><div class="seg" id="sizes"><button data-size="s">작게</button><button data-size="m">보통</button><button data-size="l">크게</button></div></div>
-    <div class="opt"><span class="lbl">투명도</span><input type="range" id="op" min="30" max="100" step="5"><span class="val" id="opTxt"></span></div>
-    <div class="opt"><label class="lbl chk"><input type="checkbox" id="sound"> 짖는 소리</label><button id="testSound">들어보기</button></div>
-    <div class="row small"><button id="resetPos">위치 초기화</button><button id="hideBtn">숨기기</button><button id="quitBtn">종료</button></div>
+    <div class="opt"><span class="lbl">Size</span><div class="seg" id="sizes"><button data-size="s">Small</button><button data-size="m">Medium</button><button data-size="l">Large</button></div></div>
+    <div class="opt"><span class="lbl">Opacity</span><input type="range" id="op" min="30" max="100" step="5"><span class="val" id="opTxt"></span></div>
+    <div class="opt"><label class="lbl chk"><input type="checkbox" id="sound"> Bark sound</label><button id="testSound">Test</button></div>
+    <div class="opt"><label class="lbl chk" id="loginRow"><input type="checkbox" id="login"> Start with Windows <span class="hint" id="loginNote"></span></label></div>
+    <div class="opt"><span class="lbl">Updates</span><span class="val grow" id="updTxt"></span><button id="updBtn">Check</button></div>
+    <div class="row small"><button id="resetPos">Reset position</button><button id="hideBtn">Hide</button><button id="quitBtn">Quit</button></div>
     <p class="note" id="ver"></p>
   </section>
 
   <div id="stage">
-    <svg id="dogsvg" viewBox="0 0 340 130" aria-label="강아지"></svg>
+    <svg id="dogsvg" viewBox="0 0 340 130" aria-label="Dog"></svg>
     <div id="bubble" hidden></div>
   </div>
 
   <nav id="bar" class="hit">
-    <span class="grip" title="끌어서 옮기기">⋮⋮</span>
-    <button id="bFocus" class="main" title="집중 모드">집중</button>
-    <button id="bTasks" title="오늘 할 일">할 일</button>
-    <button id="bTreat" title="간식 주기"><svg width="22" height="14" viewBox="0 0 26 16" aria-hidden="true"><path d="M5 3a3 3 0 0 1 5 2h6a3 3 0 1 1 5 3 3 3 0 1 1-5 3h-6a3 3 0 1 1-5-3 3 3 0 0 1 0-5z" fill="#f3e2c0" stroke="#c9a46a" stroke-width="1.4"/></svg><span id="pocket">0</span></button>
-    <button id="bSet" title="설정" aria-label="설정">⚙</button>
+    <span class="grip" title="Drag to move">⋮⋮</span>
+    <button id="bFocus" class="main" title="Focus mode">Focus</button>
+    <button id="bTasks" title="Today's tasks">Tasks</button>
+    <button id="bTreat" title="Give a treat"><svg width="22" height="14" viewBox="0 0 26 16" aria-hidden="true"><path d="M5 3a3 3 0 0 1 5 2h6a3 3 0 1 1 5 3 3 3 0 1 1-5 3h-6a3 3 0 1 1-5-3 3 3 0 0 1 0-5z" fill="#f3e2c0" stroke="#c9a46a" stroke-width="1.4"/></svg><span id="pocket">0</span></button>
+    <button id="bSet" title="Settings" aria-label="Settings">⚙</button>
   </nav>
 </div>
 

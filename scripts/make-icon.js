@@ -1,4 +1,4 @@
-// assets/icon.png (256x256) 를 그려서 저장. 실행: npm run icon
+// Draws and saves assets/icon.png (256x256). Run: npm run icon
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +19,6 @@ app.whenReady().then(async () => {
   const url = await w.webContents.executeJavaScript("document.getElementById('c').toDataURL('image/png')");
   const out = path.join(__dirname, '..', 'assets', 'icon.png');
   fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
-  console.log('저장:', out);
+  console.log('Saved:', out);
   app.quit();
 });

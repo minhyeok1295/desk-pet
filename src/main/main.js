@@ -1,20 +1,20 @@
-// 옆자리 강아지: 메인 프로세스
-// 투명·테두리 없음·항상 위 창을 오른쪽 아래에 띄우고, 트레이 아이콘을 만든다.
+// DeskDog: main process
+// Shows a transparent, frameless, always-on-top window in the bottom-right corner and creates the tray icon.
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const store = require('./store');
-const { setupAutoUpdate } = require('./updater');
+const updater = require('./updater');
 
 const DEV = !app.isPackaged;
-const SMOKE = process.env.DESKDOG_SMOKE; // 자동 점검용 (scripts/smoke.js)
+const SMOKE = process.env.DESKDOG_SMOKE; // for the smoke test (scripts/smoke.js)
 if (SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'deskdog-')));
 
 const ROOT = path.join(__dirname, '..', '..');
 const ICON = path.join(ROOT, 'assets', 'icon.png');
-const BASE = { w: 340, h: 500 };            // '보통' 크기일 때 창 크기 (CSS 픽셀)
-const SCALE = { s: 0.8, m: 1, l: 1.25 };   // 작게 / 보통 / 크게
+const BASE = { w: 340, h: 540 };            // window size at 'Medium' (CSS pixels)
+const SCALE = { s: 0.8, m: 1, l: 1.25 };   // Small / Medium / Large
 const MARGIN = 12;
 
 let win = null;
@@ -31,7 +31,7 @@ function defaultPos(width, height) {
   return { x: wa.x + wa.width - width - MARGIN, y: wa.y + wa.height - height };
 }
 
-// 저장된 위치가 지금 화면 밖이면 기본 위치로
+// If the saved position is off-screen now, fall back to the default
 function onScreen(b) {
   return screen.getAllDisplays().some(d => {
     const a = d.workArea;
@@ -59,7 +59,7 @@ function createWindow() {
   winCfg = { ...winCfg, ...(store.read('window.json', {}) || {}) };
   win = new BrowserWindow({
     ...initialBounds(),
-    title: '옆자리 강아지',
+    title: 'DeskDog',
     icon: ICON,
     frame: false,
     transparent: true,
@@ -82,7 +82,7 @@ function createWindow() {
     },
   });
   win.setAlwaysOnTop(true, 'floating');
-  win.setIgnoreMouseEvents(true, { forward: true }); // 빈 곳은 클릭이 뒤로 통과
+  win.setIgnoreMouseEvents(true, { forward: true }); // clicks on empty areas pass through
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
   win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(sizeOf(winCfg.size).zoom));
@@ -91,7 +91,7 @@ function createWindow() {
     const [x, y] = win.getPosition();
     winCfg.x = x; winCfg.y = y; saveWin();
   });
-  // Ctrl +/- 확대·축소로 비율이 틀어지지 않게 막음 (크기는 설정에서)
+  // Block Ctrl +/- zoom so the layout doesn't break (size is set in Settings)
   win.webContents.on('before-input-event', (e, input) => {
     if (input.control && ['+', '-', '=', '0'].includes(input.key)) e.preventDefault();
   });
@@ -100,7 +100,7 @@ function createWindow() {
   if (DEV || SMOKE) {
     win.webContents.on('console-message', e => {
       const { level, message, lineNumber, sourceId } = e;
-      if (level === 'error' || level === 'warning' || SMOKE) console.log(`[화면 ${level}] ${message} (${path.basename(sourceId || '')}:${lineNumber})`);
+      if (level === 'error' || level === 'warning' || SMOKE) console.log(`[renderer ${level}] ${message} (${path.basename(sourceId || '')}:${lineNumber})`);
     });
   }
 }
@@ -109,7 +109,7 @@ function setSize(size) {
   if (!win || !SCALE[size]) return;
   const old = win.getBounds();
   const { width, height, zoom } = sizeOf(size);
-  // 오른쪽 아래 모서리를 기준으로 크기를 바꿈
+  // Resize anchored to the bottom-right corner
   let b = { width, height, x: old.x + old.width - width, y: old.y + old.height - height };
   if (!onScreen(b)) b = { width, height, ...defaultPos(width, height) };
   win.setBounds(b);
@@ -133,16 +133,16 @@ function createTray() {
   let img = nativeImage.createFromPath(ICON);
   if (!img.isEmpty()) img = img.resize({ width: 32, height: 32 });
   tray = new Tray(img);
-  tray.setToolTip('옆자리 강아지');
+  tray.setToolTip('DeskDog');
   const menu = Menu.buildFromTemplate([
-    { label: '강아지 보이기 / 숨기기', click: toggle },
+    { label: 'Show / hide dog', click: toggle },
     { type: 'separator' },
-    { label: '집중 모드', click: () => send('panel:focus') },
-    { label: '오늘 할 일', click: () => send('panel:tasks') },
-    { label: '설정', click: () => send('panel:settings') },
-    { label: '위치 초기화', click: resetPos },
+    { label: 'Focus mode', click: () => send('panel:focus') },
+    { label: "Today's tasks", click: () => send('panel:tasks') },
+    { label: 'Settings', click: () => send('panel:settings') },
+    { label: 'Reset position', click: resetPos },
     { type: 'separator' },
-    { label: '종료', click: () => app.quit() },
+    { label: 'Quit', click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
   tray.on('click', toggle);
@@ -153,7 +153,7 @@ function toggle() {
   if (win.isVisible()) win.hide(); else win.showInactive();
 }
 
-/* ---------- 화면과 주고받기 ---------- */
+/* ---------- Talking to the renderer ---------- */
 ipcMain.on('state:load', e => { e.returnValue = store.read('state.json', null); });
 ipcMain.on('state:save', (_e, s) => { try { store.write('state.json', s); } catch (err) { console.error(err); } });
 ipcMain.on('state:saveSync', (e, s) => { try { store.write('state.json', s); } catch {} e.returnValue = true; });
@@ -164,7 +164,18 @@ ipcMain.on('win:resetPos', resetPos);
 ipcMain.on('win:hide', () => win && win.hide());
 ipcMain.on('app:quit', () => app.quit());
 
-/* ---------- 개발 모드: 파일을 고치면 바로 반영 ---------- */
+// Launch at startup: only the installed app registers itself (dev mode would register electron.exe)
+ipcMain.on('login:get', e => {
+  e.returnValue = { supported: app.isPackaged, on: app.isPackaged && app.getLoginItemSettings().openAtLogin };
+});
+ipcMain.on('login:set', (_e, on) => { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on }); });
+
+// Auto-update
+ipcMain.on('update:get', e => { e.returnValue = updater.getStatus(); });
+ipcMain.on('update:check', () => updater.check());
+ipcMain.on('update:install', () => updater.install());
+
+/* ---------- Dev mode: apply file changes right away ---------- */
 function watchDev() {
   let t1, t2;
   fs.watch(path.join(__dirname, '..', 'renderer'), { recursive: true }, () => {
@@ -174,10 +185,10 @@ function watchDev() {
   const restart = () => { clearTimeout(t2); t2 = setTimeout(() => { app.relaunch(); app.quit(); }, 300); };
   fs.watch(__dirname, { recursive: true }, restart);
   fs.watch(path.join(__dirname, '..', 'preload.js'), restart);
-  console.log('개발 모드: src/renderer 를 고치면 화면이 새로고침되고, src/main 이나 preload.js 를 고치면 앱이 다시 켜져요.');
+  console.log('Dev mode: editing src/renderer reloads the window; editing src/main or preload.js restarts the app.');
 }
 
-/* ---------- 시작 ---------- */
+/* ---------- Startup ---------- */
 if (!SMOKE && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -188,7 +199,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     if (SMOKE) { require(path.join(ROOT, 'scripts', 'smoke.js'))(win, SMOKE); return; }
     createTray();
     if (DEV) watchDev();
-    setupAutoUpdate();
+    updater.setupAutoUpdate(st => win && win.webContents.send('update', st));
   });
   app.on('window-all-closed', () => app.quit());
 }

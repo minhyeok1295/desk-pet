@@ -1,74 +1,89 @@
-# 옆자리 강아지 (DeskDog)
+# DeskDog
 
-바탕화면 오른쪽 아래에 사는 집중 도우미 강아지. Windows용 Electron 앱.
+A focus-buddy dog that lives in the bottom-right corner of your desktop. An Electron app for Windows.
 
-## 실행하기
+## Running it
 
-PowerShell에서 이 폴더로 이동한 뒤:
+In PowerShell, go to this folder:
 
 ```powershell
 cd $HOME\Desktop\desk-dog
 npm start
 ```
 
-- 처음 받은 컴퓨터라면 먼저 `npm install` 한 번.
-- 끄기: 설정(⚙) → 종료, 또는 작업 표시줄 오른쪽 트레이의 강아지 아이콘 → 종료.
-- 개발 모드(`npm start`)에서는 `src/renderer` 파일을 저장하면 화면이 바로 새로고침되고, `src/main`이나 `src/preload.js`를 저장하면 앱이 다시 켜져요. 집중 시간에 `10초` 시험용 버튼도 보여요.
+- On a fresh machine, run `npm install` once first. Or double-click `Start DeskDog.cmd`, which installs if needed and starts the app.
+- To quit: Settings (⚙) → Quit, or the dog icon in the system tray → Quit.
+- In dev mode (`npm start`), saving a file in `src/renderer` reloads the window right away, and saving `src/main` or `src/preload.js` restarts the app. Focus mode also shows a `10 sec` test option.
 
-## 설치 파일 만들기
+## Building an installer
 
 ```powershell
 npm run dist
 ```
 
-`dist\DeskDog Setup 0.1.0.exe` 가 생겨요. 실행하면 설치되고 시작 메뉴에 ‘옆자리 강아지’가 생겨요.
+This creates `dist\DeskDog Setup 0.1.0.exe`. Running it installs the app and adds "DeskDog" to the Start menu.
 
-## 쓰는 법
+## How to use it
 
-| 버튼 | 하는 일 |
+| Button | What it does |
 |---|---|
-| ⋮⋮ | 끌어서 위치 옮기기 |
-| 집중 | 15/25/50분 집중 모드. 켜면 강아지가 조용히 자고, 끝나면 깨어나 멍멍 짖어요. 친밀도 상승 (25분 = +20) |
-| 할 일 | 오늘 할 일 추가, 이름을 눌러 ‘지금 하는 일’ 고르기, 완료. 완료하면 친밀도 +10, 간식 +1 |
-| 간식 | 주머니에 모인 간식을 하나 줘요. 기분 +15 |
-| ⚙ | 친밀도·기분 보기, 이름, 크기, 투명도, 소리, 위치 초기화, 숨기기, 종료 |
+| ⋮⋮ | Drag to move the dog |
+| Focus | 30/60/90-minute focus mode, or **Custom** for any length from 1 to 240 minutes. The dog naps quietly while it runs, then wakes up, barks and does a happy zoom when time's up. Each finished session gives bond (30 min = +24, 90 min = +72) and treats (1 per 30 min, at least 1). The panel shows today's total, your streak and a 7-day chart |
+| Tasks | Add today's tasks, click one to make it your current task, ✎ to rename, drag ⋮⋮ (or Alt+↑/↓) to reorder, mark it done. Each finished task gives bond +10 and 1 treat |
+| Treat | Gives the dog one treat from your pocket. Mood +15 |
+| ⚙ | Bond and mood, name, size, opacity, sound, start with Windows, updates, reset position, hide, quit |
 
-- 강아지를 누르면 쓰다듬어요 (기분 조금 상승).
-- 친밀도는 절대 줄지 않아요. 기분은 시간이 지나면 조금씩 내려가요 (켜져 있을 때 5분에 1, 꺼져 있을 때 15분에 1, 최대 30).
-- ‘지금 하는 일’을 고른 채 집중하면, 집중이 끝날 때 “다 끝냈어요?” 하고 물어봐요.
-- 빈 곳은 클릭이 뒤로 통과해요. 강아지·버튼·열린 패널만 눌려요.
-- 날짜가 바뀌면 끝낸 할 일은 정리되고, 못 끝낸 일은 남아요.
+- Click the dog to pet it (small mood boost).
+- Bond never goes down. Mood slowly drops over time (by 1 every 5 min while running, every 15 min while closed, at most 30).
+- If you focus with a current task picked, the dog asks "Did you finish it?" when the session ends.
+- Clicks on empty areas pass through to whatever is behind. Only the dog, the buttons and an open panel catch clicks.
+- When the date changes, finished tasks are cleared and unfinished ones stay.
+- **Streak:** days in a row with at least one finished focus session. The first session of each streak day gives bonus bond (+5 per day, up to +25). Missing today doesn't break it until the day is over.
+- **Start with Windows** only works in the installed app (in dev mode it's greyed out).
 
-## 데이터
+## Data
 
-`%APPDATA%\DeskDog\state.json` (강아지·할 일·설정), `window.json` (창 위치·크기). 직전 저장본은 `.bak`.
+`%APPDATA%\DeskDog\state.json` (dog, tasks, settings, 60 days of focus history) and `window.json` (window position and size). The previous save is kept as `.bak`.
 
-## 구조
+Saves from the earlier Korean version still load. The default dog name and the starter task are switched to English, and everything else is kept.
+
+## Layout
 
 ```
-src/main/main.js      창, 트레이, 개발 모드 자동 반영
-src/main/store.js     로컬 JSON 저장
-src/main/updater.js   자동 업데이트 자리 (지금은 꺼짐)
-src/preload.js        화면에 열어 주는 기능 목록
-src/renderer/         화면: state.js(규칙) dog.js(강아지) sound.js(짖는 소리) app.js(버튼·패널)
-scripts/smoke.js      자동 점검
-scripts/make-icon.js  아이콘 그리기
+src/main/main.js      window, tray, dev-mode auto reload
+src/main/store.js     local JSON storage
+src/main/updater.js   placeholder for auto-update (off for now)
+src/preload.js        the functions exposed to the renderer
+src/renderer/         UI: state.js (rules) dog.js (the dog) sound.js (bark) app.js (buttons and panels)
+scripts/smoke.js      smoke test
+scripts/make-icon.js  draws the icon
 ```
 
-규칙 숫자(경험치, 기분 변화)는 `src/renderer/state.js` 맨 위 `RULES`에 모여 있어요.
+The rule numbers (bond points, mood changes) are all in `RULES` at the top of `src/renderer/state.js`.
 
-## 자동 점검
+## Smoke test
 
 ```powershell
 $env:DESKDOG_SMOKE="$env:TEMP\deskdog-shots"; npx electron .; Remove-Item Env:DESKDOG_SMOKE
 ```
 
-임시 데이터로 띄워서 할 일 완료, 간식, 집중 시작/끝, 크기 변경, 저장을 확인하고 화면을 PNG로 남겨요.
+Launches with temporary data and checks editing, reordering and completing tasks, giving a treat, focus start, finish and rewards, history and streak, the Settings rows, resizing and saving. Saves screenshots as PNG.
 
-## 나중에 자동 업데이트 붙이기
+## Auto-update
 
-1. `npm install electron-updater`
-2. `package.json`의 `build`에 `publish` 설정 추가 (예: GitHub Releases)
-3. `npm run dist`로 만든 파일을 그곳에 올리기
+The installed app checks GitHub Releases at startup and every 6 hours. It downloads a new version in the background, and Settings then shows **Restart** (it also installs on the next quit). In dev mode, or until a repo is set, Settings shows "Off in dev mode" or "Not set up yet".
 
-`src/main/updater.js`가 이미 설치된 앱에서만 새 버전을 확인하도록 준비돼 있어요.
+One-time setup:
+
+1. Create a GitHub repo (e.g. `desk-dog`) and push this project to it.
+2. In `package.json`, set `build.publish.owner` to your GitHub username (and `repo` if it's named differently).
+3. Create a GitHub token that can write to the repo (fine-grained: *Contents: Read and write*).
+
+Publishing a version:
+
+```powershell
+# 1. bump "version" in package.json (e.g. 0.1.0 -> 0.2.0)
+$env:GH_TOKEN="<your token>"; npm run release
+```
+
+This builds the installer and uploads it to a draft release on GitHub. Publish the draft on GitHub, and installed apps pick it up on their next check. The repo must be public for installed apps to download updates (a private repo needs a token in every app, which isn't safe to ship).

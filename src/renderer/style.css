@@ -10,7 +10,7 @@
 html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
 body {
   color: var(--ink);
-  font: 14px/1.45 "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
   user-select: none;
 }
 button, input { font: inherit; color: inherit; }
@@ -29,11 +29,11 @@ button:disabled { opacity: .45; cursor: default; }
   padding: 0 6px 6px;
 }
 
-/* ---------- 패널 ---------- */
+/* ---------- Panels ---------- */
 .panel {
   background: var(--panel); border-radius: 16px; padding: 10px 12px 12px;
   box-shadow: 0 4px 16px #0003; margin-bottom: 4px;
-  max-height: 330px; overflow: auto; user-select: text;
+  max-height: calc(100vh - 186px); overflow: auto; user-select: text;
 }
 .panel[hidden] { display: none; }
 .panel header { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
@@ -60,16 +60,43 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
 .meter, .opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .lbl { flex: none; width: 82px; font-size: 13px; }
 .val { flex: none; min-width: 44px; text-align: right; font-size: 12.5px; color: var(--soft); }
+.val.grow { flex: 1; text-align: left; }
+.chk.off { opacity: .55; cursor: default; }
+.chk .hint { color: var(--soft); font-size: 12px; font-weight: 400; }
+.reward { font-weight: 700; margin: 2px 0 6px; }
+
+/* ---------- Focus history ---------- */
+.hstat { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
+.hstat .soft { color: var(--soft); font-weight: 400; }
+.chart { position: relative; margin: 0 0 8px; }
+.chart svg { display: block; width: 100%; height: 76px; overflow: visible; }
+.chart .bar { fill: var(--accent); }
+.chart .col:hover .bar { filter: brightness(.9); }
+.chart .zero { fill: var(--line); }
+.chart text { font-size: 10.5px; fill: var(--soft); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.chart text.v { fill: var(--ink); font-weight: 600; }
+.chart text.today { fill: var(--ink); font-weight: 700; }
+.chart .base { stroke: var(--line); stroke-width: 1; }
+.tip {
+  position: absolute; pointer-events: none; transform: translate(-50%, -100%);
+  background: var(--ink); color: var(--panel); font-size: 12px; padding: 3px 8px; border-radius: 8px; white-space: nowrap;
+}
+.tip[hidden] { display: none; }
 .opt .seg, .opt input[type=range] { flex: 1; }
 .chk { display: flex; align-items: center; gap: 6px; width: auto; flex: 1; cursor: pointer; }
 input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+#customRow[hidden] { display: none; }
+#customMin {
+  flex: 1; min-height: 32px; border-radius: 10px; border: 2px solid var(--line);
+  background: #fff; padding: 0 10px; font-variant-numeric: tabular-nums;
+}
 #name {
   width: 100%; border: 0; background: transparent; font-weight: 700; font-size: 18px; padding: 2px 4px;
   border-radius: 8px;
 }
 #name:hover, #name:focus { background: #fff; }
 
-/* ????*/
+/* ---------- Tasks ---------- */
 form { display: flex; gap: 6px; margin-bottom: 6px; }
 input[type=text]#addInput {
   flex: 1; min-height: 34px; border-radius: 10px; border: 2px solid var(--line);
@@ -77,30 +104,37 @@ input[type=text]#addInput {
 }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+li .drag { cursor: grab; color: var(--soft); padding: 0 2px; letter-spacing: -2px; font-size: 13px; line-height: 32px; }
+li .drag.none { visibility: hidden; }
+li.dragging { opacity: .4; }
+li.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+li.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+li .edit { min-height: 28px; width: 26px; padding: 0; background: transparent; color: var(--soft); font-size: 14px; }
+li input.editing { flex: 1; min-height: 30px; border-radius: 8px; border: 2px solid var(--accent); background: #fff; padding: 0 8px; }
 li .pick {
   flex: 1; text-align: left; background: transparent; font-weight: 400; padding: 0 6px;
   overflow-wrap: anywhere; min-height: 32px;
 }
 li .pick[aria-pressed=true] { color: var(--accent); font-weight: 700; }
-li .pick[aria-pressed=true]::before { content: '??'; font-size: 11px; }
+li .pick[aria-pressed=true]::before { content: '▶ '; font-size: 10px; }
 li .ok { min-height: 28px; padding: 0 10px; background: var(--accent); color: #fff; font-size: 12.5px; }
 li .del { min-height: 28px; width: 26px; padding: 0; background: transparent; color: var(--soft); font-size: 16px; }
 li.done .pick { text-decoration: line-through; color: var(--soft); }
 li.empty { color: var(--soft); font-size: 13px; padding: 8px 4px; border: 0; }
 
-/* ---------- 강아지 무대 ---------- */
+/* ---------- Dog stage ---------- */
 #stage { position: relative; height: 130px; flex: none; opacity: var(--op); }
 #dogsvg { display: block; width: 100%; height: 100%; overflow: visible; }
 #dogsvg .hit { cursor: pointer; }
 #bubble {
   position: absolute; top: 0; left: 0; max-width: 220px;
   background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 12px;
-  padding: 4px 10px; font-weight: 700; font-size: 13px; white-space: nowrap;
+  padding: 4px 10px; font-weight: 700; font-size: 13px; width: max-content; text-align: center;
   box-shadow: 0 2px 6px #0002; pointer-events: none;
 }
 #bubble[hidden] { display: none; }
 
-/* ---------- 아래 버튼 줄 ---------- */
+/* ---------- Bottom button bar ---------- */
 #bar {
   flex: none; display: flex; align-items: center; gap: 4px;
   background: var(--panel); border-radius: 999px; padding: 4px;
@@ -117,3 +151,9 @@ li.empty { color: var(--soft); font-size: 13px; padding: 8px 4px; border: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) { .meterbar i { transition: none; } }
+
+/* Settings has the most rows: keep it compact so it fits without scrolling */
+#pSet .meter, #pSet .opt { margin: 3px 0; }
+#pSet button { min-height: 30px; }
+#pSet hr { margin: 6px 0; }
+#pSet .note { margin-bottom: 4px; }

@@ -2,14 +2,15 @@
   "name": "desk-dog",
   "productName": "DeskDog",
   "version": "0.1.0",
-  "description": "바탕화면 구석에 사는 집중 도우미 강아지",
+  "description": "A focus-buddy dog that lives in the corner of your desktop",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "icon": "electron scripts/make-icon.js",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -30,7 +31,15 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "옆자리 강아지"
+      "shortcutName": "DeskDog"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "YOUR_GITHUB_USERNAME",
+      "repo": "desk-dog"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
