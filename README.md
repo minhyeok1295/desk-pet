@@ -25,18 +25,28 @@ This creates `dist\DeskDog Setup 0.1.0.exe`. Running it installs the app and add
 
 ## How to use it
 
+The dog lives in a small overlay in the bottom-right corner. Lists and settings open in their own windows.
+
+**On the dog (overlay)**
+
 | Button | What it does |
 |---|---|
 | ⋮⋮ | Drag to move the dog |
-| Focus | 30/60/90-minute focus mode, or **Custom** for any length from 1 to 240 minutes. The dog naps quietly while it runs, then wakes up, barks and does a happy zoom when time's up. Each finished session gives bond (30 min = +24, 90 min = +72) and treats (1 per 30 min, at least 1). The panel shows today's total, your streak and a 7-day chart |
-| Tasks | Add today's tasks, click one to make it your current task, ✎ to rename, drag ⋮⋮ (or Alt+↑/↓) to reorder, mark it done. Each finished task gives bond +10 and 1 treat |
+| Focus | Starts a focus session right away, using the length picked in Settings (30/60/90 min or custom 1–240). The dog naps while it runs; click the button again to see the timer or stop. When time's up it wakes up, barks, does a happy zoom and shows what you earned: bond (30 min = +24, 90 min = +72) and treats (1 per 30 min, at least 1) |
+| Tasks | A small popover: quick-add a task (Enter), pick your current task, mark tasks done. **Manage tasks** opens the Tasks window |
 | Treat | Gives the dog one treat from your pocket. Mood +15 |
-| ⚙ | Bond and mood, name, size, opacity, sound, start with Windows, updates, reset position, hide, quit |
+| ⚙ | Opens the Settings window |
+
+**Tasks window:** the full list. Add, rename (✎), delete (×), reorder (drag ⋮⋮ or Alt+↑/↓), set the current task, mark done, and see what you completed today. Each finished task gives bond +10 and 1 treat.
+
+**Settings window:** the dog's name, bond, mood, stats and focus history (today, streak, 7-day chart), focus length, size, opacity, bark sound, reset position, show/hide the dog, start with Windows, updates, and Quit.
+
+Both windows also open from the tray menu (**Tasks…**, **Settings…**), along with **Start / stop focus**. There's only ever one of each: opening it again brings the existing one to the front. Everything stays in sync: a change in any window shows up in the others right away.
 
 - Click the dog to pet it (small mood boost).
 - Bond never goes down. Mood slowly drops over time (by 1 every 5 min while running, every 15 min while closed, at most 30).
 - If you focus with a current task picked, the dog asks "Did you finish it?" when the session ends.
-- Clicks on empty areas pass through to whatever is behind. Only the dog, the buttons and an open panel catch clicks.
+- Clicks on empty areas of the overlay pass through to whatever is behind. Only the dog, the buttons and an open popover catch clicks.
 - When the date changes, finished tasks are cleared and unfinished ones stay.
 - **Streak:** days in a row with at least one finished focus session. The first session of each streak day gives bonus bond (+5 per day, up to +25). Missing today doesn't break it until the day is over.
 - **Start with Windows** only works in the installed app (in dev mode it's greyed out).
@@ -50,14 +60,22 @@ Saves from the earlier Korean version still load. The default dog name and the s
 ## Layout
 
 ```
-src/main/main.js      window, tray, dev-mode auto reload
-src/main/store.js     local JSON storage
-src/main/updater.js   placeholder for auto-update (off for now)
-src/preload.js        the functions exposed to the renderer
-src/renderer/         UI: state.js (rules) dog.js (the dog) sound.js (bark) app.js (buttons and panels)
-scripts/smoke.js      smoke test
-scripts/make-icon.js  draws the icon
+src/main/main.js        overlay window, Tasks/Settings windows, shared data store, tray, dev-mode auto reload
+src/main/store.js       local JSON storage
+src/main/updater.js     auto-update (GitHub Releases)
+src/preload.js          the functions exposed to the windows
+src/renderer/
+  state.js              rules and data helpers, plus DD.sync (talks to the shared store); used by every window
+  index.html, app.js    the overlay: dog, button bar, popovers, and the game logic
+  dog.js, sound.js      the dog's movement and drawing, the bark
+  tasks.html, tasks.js  Tasks window
+  settings.html, settings.js  Settings window
+  common.css, style.css, window.css  shared styles, overlay styles, window styles
+scripts/smoke.js        smoke test
+scripts/make-icon.js    draws the icon
 ```
+
+**How sync works:** the main process holds the one copy of the data and writes it to `state.json`. Each window keeps a local copy, and after every change sends only the top-level keys that changed (`tasks`, `settings`, …). Main merges them and forwards them to the other windows. Game actions, like marking a task done from the Tasks window, are sent to the overlay, which runs the same game logic as before (bond, treat, the dog's reaction).
 
 The rule numbers (bond points, mood changes) are all in `RULES` at the top of `src/renderer/state.js`.
 
@@ -67,7 +85,7 @@ The rule numbers (bond points, mood changes) are all in `RULES` at the top of `s
 $env:DESKDOG_SMOKE="$env:TEMP\deskdog-shots"; npx electron .; Remove-Item Env:DESKDOG_SMOKE
 ```
 
-Launches with temporary data and checks editing, reordering and completing tasks, giving a treat, focus start, finish and rewards, history and streak, the Settings rows, resizing and saving. Saves screenshots as PNG.
+Launches with temporary data and runs 42 checks: the overlay popovers, opening the Tasks and Settings windows (one of each, framed, centered, not on top), sync in both directions (add, rename, reorder, current task, delete, done, opacity, sound, name, focus length, size, stats, history), focus start, finish and rewards, streak, closing and reopening a window, and saving. Saves screenshots as PNG and ends with a pass/fail count.
 
 ## Auto-update
 

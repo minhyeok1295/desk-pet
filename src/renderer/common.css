@@ -1,0 +1,71 @@
+/* Shared by the overlay and the Tasks/Settings windows */
+:root {
+  --panel: #fff7ea;
+  --line: #f0d3a6;
+  --ink: #3b2414;
+  --soft: #8a6446;
+  --accent: #ff6f4f;
+  --op: 1;
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 34px; border: 0; border-radius: 10px; padding: 0 12px;
+  background: var(--line); cursor: pointer; font-weight: 600;
+}
+button:hover { filter: brightness(.97); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+button.go { background: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+button.link { background: transparent; color: var(--accent); padding: 0 4px; min-height: 28px; text-decoration: underline; text-underline-offset: 2px; }
+.wide { width: 100%; margin-top: 8px; }
+[hidden] { display: none !important; }
+
+.note { color: var(--soft); font-size: 12.5px; margin: 2px 0 8px; }
+.center { text-align: center; }
+.row { display: flex; gap: 6px; margin-top: 8px; }
+.row > button { flex: 1; }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1; padding: 0 6px; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+
+.meterbar { height: 8px; background: var(--line); border-radius: 9px; overflow: hidden; flex: 1; }
+.meterbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.meterbar.mood i { background: #5cb07a; }
+.meter, .opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.lbl { flex: none; width: 92px; font-size: 13px; }
+.val { flex: none; min-width: 44px; text-align: right; font-size: 12.5px; color: var(--soft); }
+.val.grow { flex: 1; text-align: left; }
+.opt .seg, .opt input[type=range] { flex: 1; }
+.chk { display: flex; align-items: center; gap: 6px; width: auto; flex: 1; cursor: pointer; }
+.chk.off { opacity: .55; cursor: default; }
+.chk .hint { color: var(--soft); font-size: 12px; font-weight: 400; }
+input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+input.text {
+  flex: 1; min-height: 34px; border-radius: 10px; border: 2px solid var(--line);
+  background: #fff; padding: 0 10px;
+}
+
+/* Task rows */
+form.add { display: flex; gap: 6px; margin-bottom: 6px; }
+ul.tasks { list-style: none; margin: 0; padding: 0; }
+ul.tasks li { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+ul.tasks .pick {
+  flex: 1; text-align: left; background: transparent; font-weight: 400; padding: 0 6px;
+  overflow-wrap: anywhere; min-height: 32px;
+}
+ul.tasks .pick[aria-pressed=true] { color: var(--accent); font-weight: 700; }
+ul.tasks .pick[aria-pressed=true]::before { content: '▶ '; font-size: 10px; }
+ul.tasks .ok { min-height: 28px; padding: 0 10px; background: var(--accent); color: #fff; font-size: 12.5px; }
+ul.tasks .del, ul.tasks .edit { min-height: 28px; width: 26px; padding: 0; background: transparent; color: var(--soft); font-size: 16px; }
+ul.tasks .edit { font-size: 14px; }
+ul.tasks li.done .pick { text-decoration: line-through; color: var(--soft); }
+ul.tasks li.empty { color: var(--soft); font-size: 13px; padding: 8px 4px; border: 0; }
+
+@media (prefers-reduced-motion: reduce) { .meterbar i { transition: none; } }

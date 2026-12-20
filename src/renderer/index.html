@@ -4,25 +4,17 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <title>DeskDog</title>
+<link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="wrap">
 
-  <!-- Panels: only one is open at a time -->
+  <!-- Popovers: only one is open at a time -->
   <section id="pFocus" class="panel hit" hidden>
-    <header><h2>Focus mode</h2><button class="x" data-close aria-label="Close">×</button></header>
-    <div id="fIdle">
-      <p class="note">Your dog naps while you focus and barks when time's up. Finish a session to earn bond and treats.</p>
-      <p class="hstat" id="fToday"></p>
-      <div class="chart" id="fChart"></div>
-      <div class="seg" id="lens"></div>
-      <div class="opt" id="customRow" hidden><label class="lbl" for="customMin">Minutes</label><input type="number" id="customMin" min="1" max="240" step="5"><span class="val">1–240</span></div>
-      <p class="now" id="fTask"></p>
-      <button class="go wide" id="fStart">Start focus</button>
-    </div>
+    <header><h2>Focus</h2><button class="x" data-close aria-label="Close">×</button></header>
     <div id="fRun" hidden>
-      <div class="big" id="fClock">25:00</div>
+      <div class="big" id="fClock">30:00</div>
       <div class="meterbar"><i id="fProg"></i></div>
       <p class="now" id="fTask2"></p>
       <button class="wide" id="fStop">Stop</button>
@@ -42,25 +34,10 @@
 
   <section id="pTasks" class="panel hit" hidden>
     <header><h2>Today's tasks</h2><button class="x" data-close aria-label="Close">×</button></header>
-    <p class="note">Click a task to make it your current task. Drag ⋮⋮ (or Alt+↑/↓) to reorder. Finish one to earn a treat!</p>
-    <form id="addForm"><input type="text" id="addInput" maxlength="80" placeholder="Type a task and press Enter" autocomplete="off"><button type="submit">Add</button></form>
-    <ul id="list"></ul>
-    <p class="note" id="doneToday"></p>
-  </section>
-
-  <section id="pSet" class="panel hit" hidden>
-    <header><h2><input type="text" id="name" maxlength="12" aria-label="Dog's name" title="Click to rename"></h2><button class="x" data-close aria-label="Close">×</button></header>
-    <div class="meter"><span class="lbl">Bond <b id="lv">Lv.1</b></span><div class="meterbar"><i id="xpBar"></i></div><span class="val" id="xpTxt"></span></div>
-    <div class="meter"><span class="lbl">Mood</span><div class="meterbar mood"><i id="moodBar"></i></div><span class="val" id="moodTxt"></span></div>
-    <p class="note" id="statTxt"></p>
-    <hr>
-    <div class="opt"><span class="lbl">Size</span><div class="seg" id="sizes"><button data-size="s">Small</button><button data-size="m">Medium</button><button data-size="l">Large</button></div></div>
-    <div class="opt"><span class="lbl">Opacity</span><input type="range" id="op" min="30" max="100" step="5"><span class="val" id="opTxt"></span></div>
-    <div class="opt"><label class="lbl chk"><input type="checkbox" id="sound"> Bark sound</label><button id="testSound">Test</button></div>
-    <div class="opt"><label class="lbl chk" id="loginRow"><input type="checkbox" id="login"> Start with Windows <span class="hint" id="loginNote"></span></label></div>
-    <div class="opt"><span class="lbl">Updates</span><span class="val grow" id="updTxt"></span><button id="updBtn">Check</button></div>
-    <div class="row small"><button id="resetPos">Reset position</button><button id="hideBtn">Hide</button><button id="quitBtn">Quit</button></div>
-    <p class="note" id="ver"></p>
+    <form id="addForm" class="add"><input type="text" id="addInput" class="text" maxlength="80" placeholder="Quick add, then Enter" autocomplete="off" aria-label="New task"></form>
+    <ul id="list" class="tasks"></ul>
+    <p class="note more" id="more" hidden></p>
+    <footer><button class="link" id="manage">Manage tasks</button></footer>
   </section>
 
   <div id="stage">
@@ -70,8 +47,8 @@
 
   <nav id="bar" class="hit">
     <span class="grip" title="Drag to move">⋮⋮</span>
-    <button id="bFocus" class="main" title="Focus mode">Focus</button>
-    <button id="bTasks" title="Today's tasks">Tasks</button>
+    <button id="bFocus" class="main" title="Start focus">Focus</button>
+    <button id="bTasks" title="Today's tasks" aria-expanded="false">Tasks</button>
     <button id="bTreat" title="Give a treat"><svg width="22" height="14" viewBox="0 0 26 16" aria-hidden="true"><path d="M5 3a3 3 0 0 1 5 2h6a3 3 0 1 1 5 3 3 3 0 1 1-5 3h-6a3 3 0 1 1-5-3 3 3 0 0 1 0-5z" fill="#f3e2c0" stroke="#c9a46a" stroke-width="1.4"/></svg><span id="pocket">0</span></button>
     <button id="bSet" title="Settings" aria-label="Settings">⚙</button>
   </nav>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>DeskDog — Tasks</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="window.css">
+</head>
+<body>
+  <h1>Today's tasks</h1>
+  <p class="note">Click a task to make it your current task. Drag ⋮⋮ (or Alt+↑/↓) to reorder. Each finished task earns a treat.</p>
+
+  <form id="addForm" class="add"><input type="text" id="addInput" class="text" maxlength="80" placeholder="Add a task and press Enter" autocomplete="off" aria-label="New task"><button type="submit">Add</button></form>
+
+  <h2>To do <span id="openCount"></span></h2>
+  <section><ul id="list" class="tasks"></ul></section>
+
+  <h2>Completed today <span id="doneCount"></span></h2>
+  <section><ul id="doneList" class="tasks"></ul></section>
+
+<script src="state.js"></script>
+<script src="tasks.js"></script>
+</body>
+</html>

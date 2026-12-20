@@ -1,5 +1,8 @@
 // DeskDog: main process
-// Shows a transparent, frameless, always-on-top window in the bottom-right corner and creates the tray icon.
+// - The overlay: a transparent, frameless, always-on-top window in the bottom-right corner (dog + button bar)
+// - The Tasks and Settings windows: normal framed windows, one of each at most
+// - The shared data store: every window reads it and sends changes here; changes are forwarded to the others
+// - The tray icon
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -17,7 +20,7 @@ const BASE = { w: 340, h: 540 };            // window size at 'Medium' (CSS pixe
 const SCALE = { s: 0.8, m: 1, l: 1.25 };   // Small / Medium / Large
 const MARGIN = 12;
 
-let win = null;
+let win = null; // the overlay
 let tray = null;
 let winCfg = { size: 'm', x: null, y: null };
 
@@ -81,7 +84,9 @@ function createWindow() {
       autoplayPolicy: 'no-user-gesture-required',
     },
   });
-  win.setAlwaysOnTop(true, 'floating');
+  // On Windows only the 'pop-up-menu' and 'screen-saver' levels really keep a window on top
+  // ('floating' looks right but leaves it under other windows); 'pop-up-menu' is the milder one.
+  win.setAlwaysOnTop(true, 'pop-up-menu');
   win.setIgnoreMouseEvents(true, { forward: true }); // clicks on empty areas pass through
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
@@ -96,14 +101,76 @@ function createWindow() {
     if (input.control && ['+', '-', '=', '0'].includes(input.key)) e.preventDefault();
   });
   win.on('closed', () => { win = null; });
+  logConsole(win, 'overlay');
+}
 
-  if (DEV || SMOKE) {
-    win.webContents.on('console-message', e => {
-      const { level, message, lineNumber, sourceId } = e;
-      if (level === 'error' || level === 'warning' || SMOKE) console.log(`[renderer ${level}] ${message} (${path.basename(sourceId || '')}:${lineNumber})`);
-    });
+function logConsole(w, name) {
+  if (!DEV && !SMOKE) return;
+  w.webContents.on('console-message', e => {
+    const { level, message, lineNumber, sourceId } = e;
+    if (level === 'error' || level === 'warning' || SMOKE) console.log(`[${name} ${level}] ${message} (${path.basename(sourceId || '')}:${lineNumber})`);
+  });
+}
+
+/* ---------- Tasks and Settings windows ---------- */
+const WINDOWS = {
+  tasks: { file: 'tasks.html', width: 440, height: 600, minWidth: 360, minHeight: 380 },
+  settings: { file: 'settings.html', width: 440, height: 720, minWidth: 380, minHeight: 420 },
+};
+const wins = { tasks: null, settings: null };
+
+// Open a window, or bring it to the front if it's already open (one of each at most)
+function openWindow(kind) {
+  const spec = WINDOWS[kind];
+  if (!spec) return null;
+  let w = wins[kind];
+  if (w && !w.isDestroyed()) {
+    if (w.isMinimized()) w.restore();
+    w.show(); w.focus();
+    return w;
+  }
+  w = wins[kind] = new BrowserWindow({
+    width: spec.width, height: spec.height, minWidth: spec.minWidth, minHeight: spec.minHeight,
+    center: true,
+    icon: ICON,
+    show: false,
+    backgroundColor: '#fff7ea',
+    alwaysOnTop: false,
+    webPreferences: {
+      preload: path.join(__dirname, '..', 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  w.removeMenu();
+  w.loadFile(path.join(__dirname, '..', 'renderer', spec.file));
+  w.once('ready-to-show', () => { w.show(); w.focus(); });
+  w.on('closed', () => { if (wins[kind] === w) wins[kind] = null; });
+  logConsole(w, kind);
+  return w;
+}
+
+/* ---------- Shared data store ---------- */
+let state = null; // the one copy everyone syncs with; written to state.json
+let flushT = null;
+function flushState() {
+  clearTimeout(flushT);
+  if (state) { try { store.write('state.json', state); } catch (err) { console.error(err); } }
+}
+// Merge the changed top-level keys and forward them to every other window
+function applyPatch(sender, patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return;
+  state = { ...(state || {}), ...patch };
+  clearTimeout(flushT);
+  flushT = setTimeout(flushState, 300);
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed() && w.webContents !== sender) w.webContents.send('state:changed', patch);
   }
 }
+const broadcast = (ch, ...args) => BrowserWindow.getAllWindows().forEach(w => !w.isDestroyed() && w.webContents.send(ch, ...args));
+// Game actions (complete a task, start/stop focus) run in the overlay, which owns the game logic
+const actOnDog = (type, payload) => { if (win) win.webContents.send('action', type, payload); };
 
 function setSize(size) {
   if (!win || !SCALE[size]) return;
@@ -127,7 +194,6 @@ function resetPos() {
   win.showInactive();
 }
 
-const send = c => { if (win) { win.showInactive(); win.webContents.send('cmd', c); } };
 
 function createTray() {
   let img = nativeImage.createFromPath(ICON);
@@ -137,9 +203,9 @@ function createTray() {
   const menu = Menu.buildFromTemplate([
     { label: 'Show / hide dog', click: toggle },
     { type: 'separator' },
-    { label: 'Focus mode', click: () => send('panel:focus') },
-    { label: "Today's tasks", click: () => send('panel:tasks') },
-    { label: 'Settings', click: () => send('panel:settings') },
+    { label: 'Start / stop focus', click: () => { if (win) win.showInactive(); actOnDog('focus:toggle'); } },
+    { label: 'Tasks…', click: () => openWindow('tasks') },
+    { label: 'Settings…', click: () => openWindow('settings') },
     { label: 'Reset position', click: resetPos },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
@@ -154,11 +220,14 @@ function toggle() {
 }
 
 /* ---------- Talking to the renderer ---------- */
-ipcMain.on('state:load', e => { e.returnValue = store.read('state.json', null); });
-ipcMain.on('state:save', (_e, s) => { try { store.write('state.json', s); } catch (err) { console.error(err); } });
-ipcMain.on('state:saveSync', (e, s) => { try { store.write('state.json', s); } catch {} e.returnValue = true; });
+ipcMain.on('state:get', e => { e.returnValue = state; });
+ipcMain.on('state:patch', (e, p) => applyPatch(e.sender, p));
+ipcMain.on('state:patchSync', (e, p) => { applyPatch(e.sender, p); flushState(); e.returnValue = true; });
+ipcMain.on('act', (_e, type, payload) => actOnDog(type, payload));
+ipcMain.on('win:open', (_e, kind) => openWindow(kind));
+ipcMain.on('win:toggle', () => toggle());
 ipcMain.on('app:info', e => { e.returnValue = { dev: DEV, version: app.getVersion(), dataDir: store.dir() }; });
-ipcMain.on('win:ignore', (_e, on) => { if (win) win.setIgnoreMouseEvents(!!on, { forward: true }); });
+ipcMain.on('win:ignore', (e, on) => { if (win && e.sender === win.webContents) win.setIgnoreMouseEvents(!!on, { forward: true }); });
 ipcMain.on('win:size', (_e, s) => setSize(s));
 ipcMain.on('win:resetPos', resetPos);
 ipcMain.on('win:hide', () => win && win.hide());
@@ -180,12 +249,12 @@ function watchDev() {
   let t1, t2;
   fs.watch(path.join(__dirname, '..', 'renderer'), { recursive: true }, () => {
     clearTimeout(t1);
-    t1 = setTimeout(() => win && win.webContents.reloadIgnoringCache(), 150);
+    t1 = setTimeout(() => BrowserWindow.getAllWindows().forEach(w => w.webContents.reloadIgnoringCache()), 150);
   });
   const restart = () => { clearTimeout(t2); t2 = setTimeout(() => { app.relaunch(); app.quit(); }, 300); };
   fs.watch(__dirname, { recursive: true }, restart);
   fs.watch(path.join(__dirname, '..', 'preload.js'), restart);
-  console.log('Dev mode: editing src/renderer reloads the window; editing src/main or preload.js restarts the app.');
+  console.log('Dev mode: editing src/renderer reloads the windows; editing src/main or preload.js restarts the app.');
 }
 
 /* ---------- Startup ---------- */
@@ -195,11 +264,13 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
   app.setAppUserModelId('com.deskdog.app');
   app.on('second-instance', () => win && win.showInactive());
   app.whenReady().then(() => {
+    state = store.read('state.json', null);
     createWindow();
-    if (SMOKE) { require(path.join(ROOT, 'scripts', 'smoke.js'))(win, SMOKE); return; }
+    if (SMOKE) { require(path.join(ROOT, 'scripts', 'smoke.js'))({ overlay: win, openWindow, wins, WINDOWS }, SMOKE); return; }
     createTray();
     if (DEV) watchDev();
-    updater.setupAutoUpdate(st => win && win.webContents.send('update', st));
+    updater.setupAutoUpdate(st => broadcast('update', st));
   });
+  app.on('before-quit', flushState);
   app.on('window-all-closed', () => app.quit());
 }
