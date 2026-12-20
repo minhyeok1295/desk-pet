@@ -35,6 +35,18 @@ module.exports = ({ overlay, openWindow, wins }, outDir) => {
       await wait(1500);
       await shot(overlay, '01-overlay-idle');
 
+      /* ---------- 3D dog (the default look) ---------- */
+      check('3D look is on and drawing', await until(() => ov(`DD.dogLook() === '3d' && !document.getElementById('dog3d').hidden`), 4000));
+      check('3D: click area still in the SVG layer', await ov(`!!document.querySelector('#dogsvg .hit rect')`));
+      // One screenshot per pose, for a visual check
+      for (const [mode, extra] of [['sit', ''], ['walk', 'd.x = 80; d.target = 300; d.dir = 1;'], ['sniff', ''], ['stretch', ''], ['bark', ''], ['sleep', ''], ['zoom', 'd.x = 260; d.target = 40; d.dir = -1;']]) {
+        await run(overlay, `const d = DD.dog; d.mode = '${mode}'; d.t = 99; ${extra}`);
+        await wait(mode === 'walk' || mode === 'zoom' ? 450 : 900);
+        await shot(overlay, `00-3d-${mode}`);
+      }
+      await run(overlay, `const d = DD.dog; d.mode = 'sit'; d.t = 2; d.heart = 2; d.eat = 1.5;`);
+      await wait(600);
+      await shot(overlay, '00-3d-eat-heart');
       /* ---------- Overlay keeps only the dog and the bar ---------- */
       check('Overlay: no settings panel or extra forms', await ov(`!document.getElementById('pSet') && !document.getElementById('name') && document.querySelectorAll('form').length === 1`));
       check('Overlay: bar has grip, Focus, Tasks, Treat, Settings', await ov(`['bFocus','bTasks','bTreat','bSet'].every(id => document.getElementById(id)) && !!document.querySelector('#bar .grip')`));
@@ -124,6 +136,11 @@ module.exports = ({ overlay, openWindow, wins }, outDir) => {
       /* ---------- Sync: Settings window → overlay ---------- */
       await run(sw, `const o = document.getElementById('op'); o.value = 50; o.dispatchEvent(new Event('input'));`);
       check('Opacity 50% → overlay', await until(() => ov(`getComputedStyle(document.documentElement).getPropertyValue('--op').trim() === '0.5'`)));
+      await run(sw, `document.querySelector('[data-look="2d"]').click()`);
+      check('Look 2D → overlay hides the 3D canvas and draws the SVG dog', await until(() => ov(`DD.dogLook() === '2d' && document.getElementById('dog3d').hidden && document.querySelectorAll('#dogsvg .hit :is(ellipse, circle, path)').length > 4`)));
+      await shot(overlay, '00-2d-look');
+      await run(sw, `document.querySelector('[data-look="3d"]').click()`);
+      check('Look 3D → overlay back to 3D', await until(() => ov(`DD.dogLook() === '3d' && !document.getElementById('dog3d').hidden`)));
       await run(sw, `document.getElementById('sound').click()`);
       check('Sound off → overlay', await until(() => S(overlay, `S.settings.sound === false`)));
       await run(sw, `document.getElementById('sound').click()`);

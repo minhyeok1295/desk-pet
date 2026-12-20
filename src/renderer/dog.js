@@ -1,4 +1,4 @@
-// Dog movement and drawing
+// Dog movement and drawing (2D SVG here; the 3D look is in dog3d.js)
 (() => {
   const W = 328, GY = 116, K = 1.1; // stage width, ground height, dog scale
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,7 +9,7 @@
   const dog = (DD.dog = { x: W * 0.6, dir: -1, mode: 'sit', t: 2, target: 200, phase: 0, heart: 0, eat: 0, say: '', sayT: 0 });
   const snacks = [];
   // hooks filled in by app.js
-  let hooks = { focusing: () => false, mood: () => 70, onAte: () => {} };
+  let hooks = { focusing: () => false, mood: () => 70, onAte: () => {}, want3d: () => false };
   DD.dogHooks = h => { hooks = { ...hooks, ...h }; };
 
   function pick() {
@@ -82,7 +82,7 @@
 
   /* ---------- Drawing ---------- */
   function dogSVG() {
-    const m = dog.mode, p = dog.phase, moving = m === 'walk' || m === 'zoom' || (m === 'treat' && snacks.length > 0);
+    const m = dog.mode, p = dog.phase, moving = isMoving();
     const sp = m === 'zoom' || m === 'treat' ? 18 : 9;
     const leg = moving && !reduce ? Math.sin(p * sp) * 5 : 0;
     const wag = reduce ? 0 : Math.sin(p * (m === 'sleep' ? 1 : m === 'bark' || dog.heart > 0 ? 28 : 12)) * (m === 'sleep' ? 3 : 16);
@@ -96,7 +96,7 @@
       <circle cx="-22" cy="-10" r="12" fill="${fur}"/><path d="M-30 -18 Q-40 -12 -32 -2 Q-28 -10 -26 -16z" fill="${dark}"/>
       <ellipse cx="-31" cy="-5" rx="5" ry="3.5" fill="${belly}"/><circle cx="-35" cy="-6" r="1.8" fill="#2a1a10"/>
       <path d="M-24 -11 q3 2 6 0" stroke="#2a1a10" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <g transform="scale(${dog.dir} 1)"><text x="${dog.dir > 0 ? -2 : -16}" y="-28" font-size="${11 + Math.sin(p * 1.5) * 2}" font-weight="700" fill="#5a6f9a" stroke="#fff" stroke-width="3" paint-order="stroke">z z</text></g>`;
+      ${zzSVG(-28)}`;
     }
     const sit = m === 'sit' || m === 'bark' || dog.eat > 0, str = m === 'stretch', sniff = m === 'sniff';
     const headY = sit ? -40 : sniff || str ? -14 : -30, headX = sit ? 14 : str ? 24 : 20;
@@ -123,19 +123,52 @@
       ${dog.eat > 0 ? `<rect x="16" y="6" width="12" height="4" rx="2" fill="#f3e2c0" stroke="#c9a46a"/>` : ''}
       <circle cx="-2" cy="4" r="3" fill="#ff9e9e" opacity=".5"/></g>
       <path d="M${headX - 10} ${headY + 10} q10 6 20 0" stroke="#ff6f4f" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-    const heart = dog.heart > 0
+    return `<ellipse cx="0" cy="2" rx="26" ry="4.5" fill="#000" opacity=".18"/>${body}${head}${heartSVG(headX, headY)}`;
+  }
+
+  // Hearts and "z z" float above the dog in both the 2D and 3D looks (dog-local coordinates)
+  function zzSVG(y) {
+    return `<g transform="scale(${dog.dir} 1)"><text x="${dog.dir > 0 ? -2 : -16}" y="${y}" font-size="${11 + Math.sin(dog.phase * 1.5) * 2}" font-weight="700" fill="#5a6f9a" stroke="#fff" stroke-width="3" paint-order="stroke">z z</text></g>`;
+  }
+  function heartSVG(headX, headY) {
+    return dog.heart > 0
       ? `<path transform="translate(${headX} ${headY - 24 - (1.8 - dog.heart) * 10})" d="M0 4 C-10 -4 -6 -12 0 -6 C6 -12 10 -4 0 4z" fill="#ff5a7a" opacity="${Math.min(1, dog.heart)}"/>`
       : '';
-    return `<ellipse cx="0" cy="2" rx="26" ry="4.5" fill="#000" opacity=".18"/>${body}${head}${heart}`;
+  }
+  function overlay3d() {
+    if (dog.mode === 'sleep') return zzSVG(-34);
+    const sit = dog.mode === 'sit' || dog.mode === 'bark' || dog.eat > 0;
+    return heartSVG(sit ? 16 : 22, sit ? -46 : -36);
+  }
+  function isMoving() {
+    return dog.mode === 'walk' || dog.mode === 'zoom' || (dog.mode === 'treat' && snacks.length > 0);
   }
 
   const treatSVG = s => `<g transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.land ? 0 : s.y * 3})"><path d="M-9 -3a3 3 0 0 1 5 0h8a3 3 0 1 1 1 4 3 3 0 1 1-1 4h-8a3 3 0 1 1-5 0 3 3 0 0 1 0-8z" fill="#f3e2c0" stroke="#c9a46a" stroke-width="1.2"/></g>`;
 
+  // 3D look: dog3d.js (an ES module) sets DD.r3 when it loads. If it never loads
+  // or WebGL isn't available, fall back to the 2D dog.
+  const started = performance.now();
+  function look() {
+    if (!hooks.want3d()) return '2d';
+    if (DD.r3) return DD.r3.failed() ? '2d' : '3d';
+    return performance.now() - started > 4000 ? '2d' : 'wait';
+  }
+  DD.dogLook = look;
+
   function draw() {
+    const lk = look();
+    let drawn = '';
+    if (lk === '3d') {
+      if (DD.r3.draw(dog, snacks, { W, H: 130, GY, K, reduce, moving: isMoving() })) drawn = overlay3d();
+    } else if (lk === '2d') {
+      if (DD.r3) DD.r3.hide();
+      drawn = dogSVG();
+    }
     // A transparent .hit rect so only the area around the dog catches clicks
-    svg.innerHTML = snacks.map(treatSVG).join('') +
+    svg.innerHTML = (lk === '2d' ? snacks.map(treatSVG).join('') : '') +
       `<g class="hit" id="dogHit" transform="translate(${dog.x.toFixed(1)} ${GY}) scale(${dog.dir * K} ${K})">` +
-      `<rect x="-38" y="-62" width="76" height="68" fill="transparent"/>${dogSVG()}</g>`;
+      `<rect x="-38" y="-62" width="76" height="68" fill="transparent"/>${drawn}</g>`;
     const show = dog.sayT > 0 && dog.say && !hooks.focusing();
     if (show) {
       if (bubbleEl.textContent !== dog.say) bubbleEl.textContent = dog.say;

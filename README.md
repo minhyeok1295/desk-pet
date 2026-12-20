@@ -39,10 +39,11 @@ The dog lives in a small overlay in the bottom-right corner. Lists and settings 
 
 **Tasks window:** the full list. Add, rename (✎), delete (×), reorder (drag ⋮⋮ or Alt+↑/↓), set the current task, mark done, and see what you completed today. Each finished task gives bond +10 and 1 treat.
 
-**Settings window:** the dog's name, bond, mood, stats and focus history (today, streak, 7-day chart), focus length, size, opacity, bark sound, reset position, show/hide the dog, start with Windows, updates, and Quit.
+**Settings window:** the dog's name, bond, mood, stats and focus history (today, streak, 7-day chart), focus length, look (3D or 2D), size, opacity, bark sound, reset position, show/hide the dog, start with Windows, updates, and Quit.
 
 Both windows also open from the tray menu (**Tasks…**, **Settings…**), along with **Start / stop focus**. There's only ever one of each: opening it again brings the existing one to the front. Everything stays in sync: a change in any window shows up in the others right away.
 
+- **Look:** the dog is 3D by default (Three.js, cartoon shading). Switch to the original 2D dog in Settings → On screen → Look. If the PC has no WebGL, the dog falls back to 2D on its own. The 3D dog draws at most 30 frames a second (15 while asleep) to keep GPU use low.
 - Click the dog to pet it (small mood boost).
 - Bond never goes down. Mood slowly drops over time (by 1 every 5 min while running, every 15 min while closed, at most 30).
 - If you focus with a current task picked, the dog asks "Did you finish it?" when the session ends.
@@ -67,7 +68,8 @@ src/preload.js          the functions exposed to the windows
 src/renderer/
   state.js              rules and data helpers, plus DD.sync (talks to the shared store); used by every window
   index.html, app.js    the overlay: dog, button bar, popovers, and the game logic
-  dog.js, sound.js      the dog's movement and drawing, the bark
+  dog.js, sound.js      the dog's movement and 2D drawing, the bark
+  dog3d.js              the 3D dog (an ES module; loads Three.js from node_modules)
   tasks.html, tasks.js  Tasks window
   settings.html, settings.js  Settings window
   common.css, style.css, window.css  shared styles, overlay styles, window styles

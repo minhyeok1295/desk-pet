@@ -30,6 +30,8 @@
 
   <h2>On screen</h2>
   <section>
+    <div class="opt"><span class="lbl">Look</span><div class="seg" id="looks"><button data-look="3d">3D</button><button data-look="2d">2D</button></div></div>
+    <p class="note" id="lookNote" hidden>3D isn't available on this PC (no WebGL), so the dog is shown in 2D.</p>
     <div class="opt"><span class="lbl">Size</span><div class="seg" id="sizes"><button data-size="s">Small</button><button data-size="m">Medium</button><button data-size="l">Large</button></div></div>
     <div class="opt"><label class="lbl" for="op">Opacity</label><input type="range" id="op" min="30" max="100" step="5"><span class="val" id="opTxt"></span></div>
     <div class="opt"><label class="lbl chk"><input type="checkbox" id="sound"> Bark sound</label><button id="testSound">Test</button></div>
